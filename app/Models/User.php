@@ -36,7 +36,7 @@ class User extends Authenticatable {
  // Notifikasi lonceng.
  public function notifications(){return $this->hasMany(AppNotification::class)->latest();}
  // URL avatar.
- public function getAvatarUrlAttribute(){return $this->avatar_path?asset('storage/'.$this->avatar_path):null;}
+ public function getAvatarUrlAttribute(){return \App\Support\ImageStore::url($this->avatar_path);}
  // URL banner profil.
- public function getBannerUrlAttribute(){return $this->banner_path?asset('storage/'.$this->banner_path):null;}
+ public function getBannerUrlAttribute(){return \App\Support\ImageStore::url($this->banner_path);}
 }

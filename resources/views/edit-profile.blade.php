@@ -11,10 +11,10 @@
     <div class="edit-banner-preview" id="bannerPreview" @if($user->banner_url)style="background-image:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),url('{{ $user->banner_url }}')"@endif>
       @if(!$user->banner_url)<span class="edit-banner-empty">@include('partials.icon',['name'=>'image','size'=>28,'stroke'=>1.4])</span>@endif
     </div>
-    <p class="meta edit-hint">Wide image recommended (±1600×500), max 5 MB.</p>
+    <p class="meta edit-hint">You can crop and zoom after choosing. Saved max 1600×533 and compressed before upload.</p>
     <div class="edit-file-actions">
       <label class="btn" for="bannerInput">@include('partials.icon',['name'=>'upload','size'=>15]) Upload Banner</label>
-      <input class="sr-only-file" type="file" id="bannerInput" name="banner" accept="image/*" data-preview-bg="bannerPreview">
+      <input class="sr-only-file" type="file" id="bannerInput" name="banner" accept="image/jpeg,image/png,image/webp,image/gif" data-preview-bg="bannerPreview" data-image-crop="banner">
       @if($user->banner_url)<button class="btn" type="submit" name="remove_banner" value="1" formnovalidate>@include('partials.icon',['name'=>'trash-2','size'=>15]) Remove Banner</button>@endif
     </div>
 
@@ -24,7 +24,7 @@
       @else<span class="edit-avatar fallback" id="avatarPreview">{{ strtoupper(substr($user->name,0,1)) }}</span>@endif
       <div class="edit-file-actions">
         <label class="btn" for="avatarInput">@include('partials.icon',['name'=>'camera','size'=>15]) Upload Photo</label>
-        <input class="sr-only-file" type="file" id="avatarInput" name="avatar" accept="image/*" data-preview-img="avatarPreview">
+        <input class="sr-only-file" type="file" id="avatarInput" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" data-preview-img="avatarPreview" data-image-crop="avatar">
         @if($user->avatar_url)<button class="btn" type="submit" name="remove_avatar" value="1" formnovalidate>@include('partials.icon',['name'=>'trash-2','size'=>15]) Remove Photo</button>@endif
       </div>
     </div>

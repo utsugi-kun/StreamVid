@@ -8,13 +8,14 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Models\Video;
 use App\Support\Bunny;
+use App\Support\BunnyStorage;
+use App\Support\ImageStore;
 use App\Support\Notify;
 use App\Support\SiteMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 // Dashboard admin: statistik, approval, kelola data, Settings Bunny.
@@ -202,31 +203,31 @@ class AdminController extends Controller {
     // Simpan artist baru / edit artist (nama, bio, foto).
     public function saveArtist(Request $r, Artist $artist = null) { $this->requireAdmin($r);
         $data = $r->validate(['name'=>'required|string|max:120','bio'=>'nullable|string|max:1000',
-            'photo'=>'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120','remove_photo'=>'nullable|boolean']);
+            'photo'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:512|dimensions:max_width=512,max_height=512','remove_photo'=>'nullable|boolean']);
         $artist ??= new Artist();
         $artist->name=$data['name']; $artist->slug=Str::slug($data['name']); $artist->bio=$data['bio']??null;
-        if ($r->hasFile('photo')) { if ($artist->photo_path) Storage::disk('public')->delete($artist->photo_path); $artist->photo_path=$r->file('photo')->store('artists','public'); }
-        if ($r->boolean('remove_photo')) { if ($artist->photo_path) Storage::disk('public')->delete($artist->photo_path); $artist->photo_path=null; }
+        if ($r->hasFile('photo')) { ImageStore::delete($artist->photo_path); $artist->photo_path=ImageStore::storeUploaded($r->file('photo'),'artists'); }
+        if ($r->boolean('remove_photo')) { ImageStore::delete($artist->photo_path); $artist->photo_path=null; }
         $artist->save();
         return back()->with('status','Artist saved.');
     }
     // Hapus profil artist (video tetap ada).
-    public function deleteArtist(Artist $artist, Request $r) { $this->requireAdmin($r); $artist->delete(); return back(); }
+    public function deleteArtist(Artist $artist, Request $r) { $this->requireAdmin($r); ImageStore::delete($artist->photo_path); $artist->delete(); return back(); }
     // Daftar kategori untuk diedit admin.
     public function categories(Request $r) { $this->requireAdmin($r); return view('admin.categories',['categories'=>Category::withCount('videos')->orderBy('name')->get()]); }
     // Simpan kategori baru / edit foto icon kategori.
     public function saveCategory(Request $r, Category $category = null) { $this->requireAdmin($r);
         $data = $r->validate(['name'=>'required|string|max:120',
-            'photo'=>'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120','remove_photo'=>'nullable|boolean']);
+            'photo'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:768|dimensions:max_width=800,max_height=800','remove_photo'=>'nullable|boolean']);
         $category ??= new Category();
         $category->name=$data['name']; $category->slug=Str::slug($data['name']);
-        if ($r->hasFile('photo')) { if ($category->photo_path) Storage::disk('public')->delete($category->photo_path); $category->photo_path=$r->file('photo')->store('categories','public'); }
-        if ($r->boolean('remove_photo')) { if ($category->photo_path) Storage::disk('public')->delete($category->photo_path); $category->photo_path=null; }
+        if ($r->hasFile('photo')) { ImageStore::delete($category->photo_path); $category->photo_path=ImageStore::storeUploaded($r->file('photo'),'categories'); }
+        if ($r->boolean('remove_photo')) { ImageStore::delete($category->photo_path); $category->photo_path=null; }
         $category->save();
         return back()->with('status','Category saved.');
     }
     // Hapus kategori.
-    public function deleteCategory(Category $category, Request $r) { $this->requireAdmin($r); $category->delete(); return back(); }
+    public function deleteCategory(Category $category, Request $r) { $this->requireAdmin($r); ImageStore::delete($category->photo_path); $category->delete(); return back(); }
     // Pilihan timezone umum untuk Settings (termasuk Indonesia).
     public static function timezones(): array {
         return ['UTC','Asia/Jakarta','Asia/Makassar','Asia/Jayapura','Asia/Singapore','Asia/Kuala_Lumpur',
@@ -245,7 +246,7 @@ class AdminController extends Controller {
         return view('admin.settings',[
             'siteName'=>Setting::getValue('site_name','StreamVid'),
             'tagline'=>Setting::getValue('site_tagline',''),
-            'faviconUrl'=>$favicon ? asset('storage/'.$favicon) : null,
+            'faviconUrl'=>ImageStore::url($favicon),
             'timezone'=>Setting::getValue('timezone','UTC'),
             'timezones'=>self::timezones(),
             'dateFormat'=>Setting::getValue('date_format','F j, Y'),
@@ -324,7 +325,114 @@ class AdminController extends Controller {
             'bunnyKeyMasked'=>Bunny::apiKey() ? '••••••••'.substr(Bunny::apiKey(),-4) : '',
             'bunnyConfigured'=>Bunny::configured(),
             'bunnyDownloadStatus'=>Bunny::libraryDownloadStatus(),
-            'bunnyVideoCount'=>Video::whereNotNull('bunny_video_id')->where('bunny_video_id','!=','')->count()]);
+            'bunnyVideoCount'=>Video::whereNotNull('bunny_video_id')->where('bunny_video_id','!=','')->count(),
+            'storageEnabled'=>BunnyStorage::enabled(),
+            'storageZone'=>BunnyStorage::zone(),
+            'storagePasswordMasked'=>BunnyStorage::password() ? '••••••••'.substr(BunnyStorage::password(),-4) : '',
+            'storageRegion'=>BunnyStorage::region(),
+            'storageRegions'=>BunnyStorage::regions(),
+            'storageCdn'=>BunnyStorage::cdnHost(),
+            'storageConfigured'=>BunnyStorage::configured(),
+            'storageActive'=>BunnyStorage::active(),
+            'localImageCount'=>count($this->localImages())]);
+    }
+    // Semua gambar yang masih tersimpan lokal: [label, nilai DB, simpan URL baru].
+    // Dipakai hitungan panel Storage + tombol migrasi massal.
+    private function localImages(): array {
+        $items = [];
+        $add = function ($label,$value,$save) use (&$items) {
+            if (ImageStore::isLocal($value)) $items[] = ['label'=>$label,'path'=>$value,'save'=>$save];
+        };
+        foreach (User::whereNotNull('avatar_path')->orWhereNotNull('banner_path')->get() as $user) {
+            $add('Avatar of '.$user->name,$user->avatar_path,fn($url)=>$user->update(['avatar_path'=>$url]));
+            $add('Banner of '.$user->name,$user->banner_path,fn($url)=>$user->update(['banner_path'=>$url]));
+        }
+        foreach (Artist::whereNotNull('photo_path')->get() as $artist)
+            $add('Artist photo: '.$artist->name,$artist->photo_path,fn($url)=>$artist->update(['photo_path'=>$url]));
+        foreach (Category::whereNotNull('photo_path')->get() as $category)
+            $add('Category photo: '.$category->name,$category->photo_path,fn($url)=>$category->update(['photo_path'=>$url]));
+        foreach (Video::whereNotNull('thumbnail_path')->get() as $video)
+            $add('Thumbnail: '.$video->title,$video->thumbnail_path,fn($url)=>$video->update(['thumbnail_path'=>$url]));
+        $add('Site favicon',Setting::getValue('site_favicon'),fn($url)=>Setting::setValue('site_favicon',$url));
+        return $items;
+    }
+    // Bersihkan + simpan field Bunny Storage saja. Password terenkripsi;
+    // field kosong/termasking = password lama dipertahankan. CDN hostname
+    // diterima dengan/tanpa https:// dan slash akhir.
+    private function storeBunnyStorage(Request $r): void {
+        foreach (['bunny_storage_zone','bunny_storage_password','bunny_storage_cdn_host'] as $field) {
+            if ($r->has($field)) $r->merge([$field=>trim((string)$r->input($field))]);
+        }
+        if ($r->filled('bunny_storage_cdn_host')) {
+            $host = preg_replace('#^https?://#i','',$r->input('bunny_storage_cdn_host'));
+            $r->merge(['bunny_storage_cdn_host'=>rtrim(explode('/',$host)[0],'/')]);
+        }
+        $data = $r->validate([
+            'bunny_storage_enabled'=>'nullable|boolean',
+            'bunny_storage_zone'=>['nullable','string','max:80','regex:/^[A-Za-z0-9][A-Za-z0-9_-]*$/'],
+            'bunny_storage_password'=>'nullable|string|max:200',
+            'bunny_storage_region'=>'nullable|string|in:'.implode(',',array_keys(BunnyStorage::regions())),
+            'bunny_storage_cdn_host'=>'nullable|string|max:160',
+        ],['bunny_storage_zone.regex'=>'Storage zone name may only contain letters, numbers, dashes and underscores (the exact name from Bunny Dashboard → Storage).']);
+        Setting::setValue('bunny_storage_enabled',$r->boolean('bunny_storage_enabled') ? '1' : '0');
+        Setting::setValue('bunny_storage_zone',($data['bunny_storage_zone']??'') !== '' ? $data['bunny_storage_zone'] : null);
+        if (!empty($data['bunny_storage_password']) && !str_contains($data['bunny_storage_password'],'•')) {
+            Setting::setValue('bunny_storage_password',$data['bunny_storage_password'],true);
+        }
+        Setting::setValue('bunny_storage_region',$data['bunny_storage_region'] ?? 'de');
+        Setting::setValue('bunny_storage_cdn_host',($data['bunny_storage_cdn_host']??'') !== '' ? $data['bunny_storage_cdn_host'] : null);
+    }
+    // Simpan Bunny Storage saja dari halaman /admin/bunny.
+    public function saveBunnyStorage(Request $r) { $this->requireAdmin($r);
+        $this->storeBunnyStorage($r);
+        $message = 'Bunny Storage settings saved.';
+        if (BunnyStorage::enabled() && !BunnyStorage::configured())
+            $message .= ' It is switched on but not complete yet, so images still save on this server until zone, password and CDN hostname are all filled in.';
+        return back()->with('status',$message);
+    }
+    // Uji koneksi Bunny Storage: simpan dulu nilai form, baru upload
+    // file tes kecil dan hapus lagi.
+    public function testBunnyStorage(Request $r) { $this->requireAdmin($r);
+        $this->storeBunnyStorage($r);
+        $result = BunnyStorage::testConnection();
+        return back()->with($result['ok']?'status':'error',$result['message']);
+    }
+    // Migrasi gambar lokal lama ke Bunny Storage (maks 200 per klik).
+    // URL DB diperbarui hanya setelah upload sukses; file lokal hanya
+    // dihapus bila checkbox dicentang (konfirmasi juga di UI).
+    public function migrateBunnyStorage(Request $r) { $this->requireAdmin($r);
+        if (!BunnyStorage::configured()) {
+            return back()->with('error','Bunny Storage is not configured yet. Save the zone, password and CDN hostname first, then Test Storage Connection.');
+        }
+        $deleteLocal = $r->boolean('delete_local');
+        $items = $this->localImages();
+        if (!$items) return back()->with('status','No local images left to migrate. Everything already lives on Bunny Storage or has no image.');
+        $batch = array_slice($items,0,200);
+        $report = ['migrated'=>0,'failed'=>0,'items'=>[]];
+        $uploaded = []; // path sama dipakai banyak baris: upload sekali.
+        foreach ($batch as $item) {
+            $url = $uploaded[$item['path']] ?? ImageStore::migrateLocal($item['path']);
+            if ($url) {
+                $uploaded[$item['path']] = $url;
+                ($item['save'])($url);
+                $report['migrated']++;
+                $report['items'][] = ['label'=>$item['label'],'ok'=>true,'message'=>'Now served from Bunny Storage.'];
+            } else {
+                $report['failed']++;
+                $report['items'][] = ['label'=>$item['label'],'ok'=>false,
+                    'message'=>'Upload failed or the local file is missing; left unchanged on this server.'];
+            }
+        }
+        if ($deleteLocal) {
+            foreach (array_keys($uploaded) as $path)
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($path);
+        }
+        $remaining = count($items) - count($batch);
+        $message = 'Bunny Storage migration: '.$report['migrated'].' migrated, '.$report['failed'].' failed.';
+        if ($deleteLocal && $uploaded) $message .= ' Local copies of migrated images were deleted.';
+        if ($remaining > 0) $message .= ' '.$remaining.' local images remain — click Migrate again.';
+        return back()->with($report['failed'] && !$report['migrated'] ? 'error' : 'status',$message)
+            ->with('bunny_storage_migrate_report',$report);
     }
     // Re-encode video Bunny lama agar file MP4 download dibuat dengan
     // pengaturan library saat ini. Maks 50 video per klik agar request
@@ -430,10 +538,10 @@ class AdminController extends Controller {
         // Favicon: upload baru menggantikan yang lama; checkbox menghapusnya.
         $oldFavicon = Setting::getValue('site_favicon');
         if ($r->hasFile('favicon')) {
-            if ($oldFavicon) Storage::disk('public')->delete($oldFavicon);
-            Setting::setValue('site_favicon',$r->file('favicon')->store('favicons','public'));
+            ImageStore::delete($oldFavicon);
+            Setting::setValue('site_favicon',ImageStore::storeUploaded($r->file('favicon'),'favicons'));
         } elseif ($r->boolean('remove_favicon')) {
-            if ($oldFavicon) Storage::disk('public')->delete($oldFavicon);
+            ImageStore::delete($oldFavicon);
             Setting::setValue('site_favicon',null);
         }
     }

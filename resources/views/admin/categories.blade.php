@@ -11,7 +11,7 @@
     <label>Photo</label>
     <div class="adm-photo-row">
       <span class="adm-photo-fallback square" id="add-category-preview">?</span>
-      <label class="adm-file"><input type="file" name="photo" accept="image/*" data-adm-preview="add-category-preview"><span class="adm-file-btn">Choose photo</span><span class="adm-file-name">No file chosen</span></label>
+      <label class="adm-file"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" data-image-crop="category" data-adm-preview="add-category-preview"><span class="adm-file-btn">Choose photo</span><span class="adm-file-name">No file chosen</span></label>
     </div>
     <label for="add-category-name">Name</label>
     <input id="add-category-name" name="name" required maxlength="120">
@@ -41,7 +41,7 @@
       <div class="adm-photo-row">
         @if($admPhoto)<img class="adm-photo-preview square" id="category-preview-{{ $cat->id }}" src="{{ $admPhoto }}" alt="">
         @else<span class="adm-photo-fallback square" id="category-preview-{{ $cat->id }}">{{ strtoupper(substr($cat->name,0,1)) }}</span>@endif
-        <label class="adm-file"><input type="file" name="photo" accept="image/*" data-adm-preview="category-preview-{{ $cat->id }}"><span class="adm-file-btn">Choose photo</span><span class="adm-file-name">No file chosen</span></label>
+        <label class="adm-file"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" data-image-crop="category" data-adm-preview="category-preview-{{ $cat->id }}"><span class="adm-file-btn">Choose photo</span><span class="adm-file-name">No file chosen</span></label>
       </div>
       @if($cat->photo_path)<label class="adm-check"><input type="checkbox" name="remove_photo" value="1"> Remove custom photo (back to automatic)</label>@endif
       <label for="category-name-{{ $cat->id }}">Name</label>

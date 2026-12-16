@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 // Profil sendiri, profil publik, dan edit profil.
@@ -59,14 +58,14 @@ class ProfileController extends Controller {
         $user = $r->user();
         $data = $r->validate(['name'=>'required|string|max:80','bio'=>'nullable|string|max:300',
             'excluded_tags'=>'nullable|array|max:25','excluded_tags.*'=>'string|max:60',
-            'avatar'=>'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
-            'banner'=>'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+            'avatar'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:512|dimensions:max_width=512,max_height=512',
+            'banner'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:1024|dimensions:max_width=1600,max_height=533',
             'remove_avatar'=>'nullable|boolean','remove_banner'=>'nullable|boolean']);
         $user->name = $data['name']; $user->bio = $data['bio'] ?? null;
-        if ($r->hasFile('avatar')) { if ($user->avatar_path) Storage::disk('public')->delete($user->avatar_path); $user->avatar_path = $r->file('avatar')->store('avatars','public'); }
-        if ($r->hasFile('banner')) { if ($user->banner_path) Storage::disk('public')->delete($user->banner_path); $user->banner_path = $r->file('banner')->store('banners','public'); }
-        if ($r->boolean('remove_avatar')) { if ($user->avatar_path) Storage::disk('public')->delete($user->avatar_path); $user->avatar_path=null; }
-        if ($r->boolean('remove_banner')) { if ($user->banner_path) Storage::disk('public')->delete($user->banner_path); $user->banner_path=null; }
+        if ($r->hasFile('avatar')) { \App\Support\ImageStore::delete($user->avatar_path); $user->avatar_path = \App\Support\ImageStore::storeUploaded($r->file('avatar'),'avatars'); }
+        if ($r->hasFile('banner')) { \App\Support\ImageStore::delete($user->banner_path); $user->banner_path = \App\Support\ImageStore::storeUploaded($r->file('banner'),'banners'); }
+        if ($r->boolean('remove_avatar')) { \App\Support\ImageStore::delete($user->avatar_path); $user->avatar_path=null; }
+        if ($r->boolean('remove_banner')) { \App\Support\ImageStore::delete($user->banner_path); $user->banner_path=null; }
         $user->save();
         $tagIds = [];
         foreach (array_unique(array_filter(array_map(fn($t)=>strtolower(trim($t)),$data['excluded_tags']??[]))) as $name) {

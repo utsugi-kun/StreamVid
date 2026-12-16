@@ -115,4 +115,7 @@ Route::middleware(['auth','admin'])->prefix('admin')->group(function () {
     Route::get('/bunny',[AdminController::class,'bunny']);
     Route::post('/bunny',[AdminController::class,'saveBunny']);
     Route::post('/bunny/reencode',[AdminController::class,'reencodeBunny']); // Re-encode video Bunny lama agar MP4 download dibuat.
+    Route::post('/bunny/storage',[AdminController::class,'saveBunnyStorage']); // Bunny Storage untuk gambar.
+    Route::post('/bunny/storage/test',[AdminController::class,'testBunnyStorage']);
+    Route::post('/bunny/storage/migrate',[AdminController::class,'migrateBunnyStorage']);
 });

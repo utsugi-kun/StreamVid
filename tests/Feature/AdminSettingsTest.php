@@ -81,6 +81,14 @@ class AdminSettingsTest extends TestCase {
             ->assertSee('Token Authentication')
             ->assertDontSee('secret-key-abcdef')
             ->assertDontSee('name="site_name"',false);
+        // Panduan panjang tersembunyi default dalam collapsible per panel
+        // (Stream, Downloads, Storage); status + form tetap terlihat.
+        $html = $this->actingAs($admin)->get('/admin/bunny')->assertOk()->getContent();
+        $this->assertSame(3,substr_count($html,'<details class="adm-guide">'));
+        $this->assertSame(3,substr_count($html,'<summary>Show setup guide</summary>'));
+        $this->assertStringNotContainsString('<details class="adm-guide" open',$html);
+        $this->assertStringContainsString('MP4 Fallback:',$html);
+        $this->assertStringContainsString('Bunny Storage (images)',$html);
         // Kompatibilitas: POST /admin/settings lama berisi field bunny_* tetap menyimpan Bunny.
         $this->actingAs($admin)->post('/admin/settings',[
             'site_name'=>'StreamVid','bunny_library_id'=>'67890','bunny_api_key'=>'','bunny_cdn_host'=>'vz-lain.b-cdn.net',

@@ -11,7 +11,7 @@
     <label>Profile photo</label>
     <div class="adm-photo-row">
       <span class="adm-photo-fallback" id="add-artist-preview">?</span>
-      <label class="adm-file"><input type="file" name="photo" accept="image/*" data-adm-preview="add-artist-preview"><span class="adm-file-btn">Choose photo</span><span class="adm-file-name">No file chosen</span></label>
+      <label class="adm-file"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" data-image-crop="artist" data-adm-preview="add-artist-preview"><span class="adm-file-btn">Choose photo</span><span class="adm-file-name">No file chosen</span></label>
     </div>
     <label for="add-artist-name">Name</label>
     <input id="add-artist-name" name="name" required maxlength="120">
@@ -42,7 +42,7 @@
       <div class="adm-photo-row">
         @if($artist->photo_url)<img class="adm-photo-preview" id="artist-preview-{{ $artist->id }}" src="{{ $artist->photo_url }}" alt="">
         @else<span class="adm-photo-fallback artist-auto" id="artist-preview-{{ $artist->id }}" style="background:{{ $artist->avatarColor() }}">{{ $artist->initial() }}</span>@endif
-        <label class="adm-file"><input type="file" name="photo" accept="image/*" data-adm-preview="artist-preview-{{ $artist->id }}"><span class="adm-file-btn">Choose photo</span><span class="adm-file-name">No file chosen</span></label>
+        <label class="adm-file"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" data-image-crop="artist" data-adm-preview="artist-preview-{{ $artist->id }}"><span class="adm-file-btn">Choose photo</span><span class="adm-file-name">No file chosen</span></label>
       </div>
       @if($artist->photo_path)<label class="adm-check"><input type="checkbox" name="remove_photo" value="1"> Remove photo</label>@endif
       <label for="artist-name-{{ $artist->id }}">Name</label>

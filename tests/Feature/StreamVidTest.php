@@ -430,7 +430,11 @@ class StreamVidTest extends TestCase {
     // Semua page utama tampil dengan teks hosted.
     public function test_all_pages_render_hosted_texts(): void {
         $this->seed();
-        $admin = \App\Models\User::where('role','admin')->firstOrFail();
+        // Seeder tidak lagi membuat admin (keamanan repo publik);
+        // admin dibuat eksplisit untuk halaman profil publik.
+        $admin = \App\Models\User::create(['name'=>'Admin','username'=>'admin',
+            'email'=>'admin@example.com','password'=>\Illuminate\Support\Facades\Hash::make('Admin123!'),
+            'role'=>'admin','terms_accepted_at'=>now()]);
         $video = Video::published()->firstOrFail();
         $artist = \App\Models\Artist::firstOrFail();
         $this->get('/')->assertOk()->assertSee('All filters')->assertSee('No searches yet');

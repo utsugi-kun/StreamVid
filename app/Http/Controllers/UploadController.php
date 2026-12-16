@@ -7,7 +7,10 @@ use App\Models\Tag;
 use App\Models\UploadSession;
 use App\Models\Video;
 use App\Support\Bunny;
+use App\Support\BunnyStorage;
+use App\Support\ImageStore;
 use App\Support\Notify;
+use App\Support\SafeRemoteUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -24,7 +27,7 @@ class UploadController extends Controller {
             $session = UploadSession::where('token',$old['upload_token'])->where('user_id',$r->user()->id)->first();
             if ($session) $upload = ['name'=>$session->original_name,
                 'meta'=>'Uploaded · 100%'.($session->width&&$session->height ? " · {$session->width}×{$session->height}" : '').($session->duration_seconds ? " · {$session->duration_seconds}s" : ''),
-                'thumbnail'=>$session->thumbnail_path ? asset('storage/'.$session->thumbnail_path) : null];
+                'thumbnail'=>ImageStore::url($session->thumbnail_path)];
         }
         if ($restored && !$upload && (!empty($old['external_url']) || !empty($old['bunny_video_id']))) {
             $upload = ['name'=>$old['upload_name'] ?? $old['external_url'] ?? $old['title'] ?? 'Video',
@@ -119,7 +122,7 @@ class UploadController extends Controller {
         $thumb = self::makeThumbnail(Storage::disk('public')->path($final));
         $s->update(['final_path'=>$final,'status'=>'ready','duration_seconds'=>$duration,'width'=>$width,'height'=>$height,'thumbnail_path'=>$thumb]);
         return response()->json(['token'=>$s->token,'duration'=>$duration,'width'=>$width,'height'=>$height,
-            'thumbnail'=>$thumb?asset('storage/'.$thumb):null,'name'=>$s->original_name]);
+            'thumbnail'=>ImageStore::url($thumb),'name'=>$s->original_name]);
     }
     // Baca durasi/resolusi dengan ffprobe bila tersedia.
     public static function probe(string $path): array {
@@ -148,10 +151,8 @@ class UploadController extends Controller {
         $info = @getimagesizefromstring($binary);
         if (!$info || $info[0] < 16 || $info[1] < 16) return null;
         $ext = $m[1] === 'jpeg' ? 'jpg' : $m[1];
-        $path = 'thumbnails/'.Str::random(24).'.'.$ext;
-        Storage::disk('public')->makeDirectory('thumbnails');
-        Storage::disk('public')->put($path,$binary);
-        return $path;
+        // Bunny Storage bila aktif, lokal bila belum diatur/gagal.
+        return ImageStore::storeContents($binary,'thumbnails',$ext,'image/'.$m[1]);
     }
     // Rekomendasi artist/category/tag saat mengetik.
     public function fieldSuggestions(Request $r) {
@@ -177,10 +178,16 @@ class UploadController extends Controller {
             'upload_token'=>'nullable|string','external_url'=>'nullable|url|max:1000','bunny_video_id'=>'nullable|string|max:100',
             'artists'=>'nullable|array|max:10','artists.*'=>'string','categories'=>'nullable|array|max:10','categories.*'=>'string',
             'tags'=>'nullable|array|max:25','tags.*'=>'string|max:60','duration_seconds'=>'nullable|integer|min:0',
-            'thumbnail'=>'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120','rules'=>'accepted',
+            'thumbnail'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:1024|dimensions:max_width=1280,max_height=720','rules'=>'accepted',
             'thumbnail_mode'=>'nullable|in:auto,upload,gradient','auto_thumbnail_data'=>'nullable|string|max:2000000','submission_token'=>'nullable|string|max:80',
             'upload_name'=>'nullable|string|max:255',
         ],['rules.accepted'=>'Please confirm you have read the upload rules.']);
+        // URL eksternal divalidasi anti-SSRF sebelum disimpan/dikirim ke
+        // mana pun: hanya http/https publik, port standar, tanpa
+        // kredensial, host bukan internal, file video langsung.
+        if (!empty($data['external_url']) && ($urlError = SafeRemoteUrl::error($data['external_url']))) {
+            return back()->withErrors(['external_url'=>$urlError])->withInput();
+        }
         // Submit ulang token yang sama: kembalikan video yang sudah jadi, jangan buat dobel.
         if ($existing = $this->alreadySubmitted($r,$data)) return view('upload-done',['video'=>$existing]);
         // Artist/category hanya boleh memilih yang sudah ada.
@@ -204,9 +211,15 @@ class UploadController extends Controller {
             $captured = self::saveAutoThumbnailData($data['auto_thumbnail_data'] ?? null);
             if ($captured) $thumb = $captured;
         }
-        if ($r->hasFile('thumbnail')) { $thumb = $r->file('thumbnail')->store('thumbnails','public'); $thumbMode = 'upload'; }
+        if ($r->hasFile('thumbnail')) { $thumb = ImageStore::storeUploaded($r->file('thumbnail'),'thumbnails'); $thumbMode = 'upload'; }
         // Mode Gradient: tanpa thumbnail, kartu memakai placeholder gradien.
         if ($thumbMode === 'gradient') $thumb = null;
+        // Thumbnail frame FFmpeg sesi masih lokal: pindahkan ke Bunny
+        // Storage bila aktif agar server tidak menyimpan gambarnya.
+        elseif ($thumb && ImageStore::isLocal($thumb) && BunnyStorage::active()) {
+            $remote = ImageStore::migrateLocal($thumb);
+            if ($remote) { Storage::disk('public')->delete($thumb); $thumb = $remote; }
+        }
         $isAdmin = $r->user()->isAdmin();
         $video = Video::create([
             'user_id'=>$r->user()->id,'title'=>$data['title'],'slug'=>Str::slug($data['title']).'-'.Str::random(6),
@@ -297,7 +310,7 @@ class UploadController extends Controller {
         $data = $r->validate(['title'=>'required|string|max:160','description'=>'nullable|string|max:5000',
             'artists'=>'nullable|array|max:10','artists.*'=>'string','categories'=>'nullable|array|max:10','categories.*'=>'string',
             'tags'=>'nullable|array|max:25','tags.*'=>'string|max:60',
-            'thumbnail'=>'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+            'thumbnail'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:1024|dimensions:max_width=1280,max_height=720',
             'thumbnail_mode'=>'nullable|in:auto,upload,gradient','auto_thumbnail_data'=>'nullable|string|max:2000000']);
         // Error edit tetap kembali ke form Details dengan isian lama (old input).
         if (Category::whereIn('name',$data['categories']??[])->count() !== count(array_unique($data['categories']??[])))
@@ -307,7 +320,7 @@ class UploadController extends Controller {
         if ($video->status==='published' && !$r->user()->isAdmin()) {
             // Frame tangkapan/manual disimpan sekarang, data URL tidak ikut JSON usulan.
             unset($data['auto_thumbnail_data']);
-            if ($r->hasFile('thumbnail')) $data['thumbnail_path'] = $r->file('thumbnail')->store('thumbnails','public');
+            if ($r->hasFile('thumbnail')) $data['thumbnail_path'] = ImageStore::storeUploaded($r->file('thumbnail'),'thumbnails');
             elseif (($data['thumbnail_mode']??null)==='auto' && !$video->bunny_video_id) {
                 $captured = self::saveAutoThumbnailData($r->input('auto_thumbnail_data'));
                 if ($captured) $data['thumbnail_path'] = $captured;
@@ -319,11 +332,12 @@ class UploadController extends Controller {
         $oldArtists = $video->artists->pluck('id')->all();
         $video->update(['title'=>$data['title'],'description'=>$data['description']??null]);
         $thumbMode = $data['thumbnail_mode'] ?? $video->thumbnail_mode ?? 'auto';
-        if ($r->hasFile('thumbnail')) $video->update(['thumbnail_path'=>$r->file('thumbnail')->store('thumbnails','public'),'thumbnail_mode'=>'upload']);
+        if ($r->hasFile('thumbnail')) { ImageStore::delete($video->thumbnail_path); $video->update(['thumbnail_path'=>ImageStore::storeUploaded($r->file('thumbnail'),'thumbnails'),'thumbnail_mode'=>'upload']); }
         // Mode Gradient: kosongkan thumbnail, kartu memakai placeholder gradien.
-        elseif ($thumbMode==='gradient') $video->update(['thumbnail_path'=>null,'auto_thumbnail_url'=>null,'thumbnail_mode'=>'gradient']);
+        elseif ($thumbMode==='gradient') { ImageStore::delete($video->thumbnail_path); $video->update(['thumbnail_path'=>null,'auto_thumbnail_url'=>null,'thumbnail_mode'=>'gradient']); }
         elseif ($thumbMode==='auto') {
             $captured = $video->bunny_video_id ? null : self::saveAutoThumbnailData($data['auto_thumbnail_data'] ?? null);
+            if ($captured) ImageStore::delete($video->thumbnail_path);
             $video->update(array_filter(['thumbnail_path'=>$captured,'thumbnail_mode'=>'auto'],fn($v)=>$v!==null));
             if ($video->bunny_video_id) Bunny::syncVideoMetadata($video->fresh(),true);
         }
@@ -338,6 +352,7 @@ class UploadController extends Controller {
     public function destroy(Request $r, Video $video) {
         if ($video->user_id !== $r->user()->id && !$r->user()->isAdmin()) abort(403);
         if ($video->video_path) Storage::disk('public')->delete($video->video_path);
+        ImageStore::delete($video->thumbnail_path);
         $video->delete();
         return back()->with('status','Video deleted.');
     }

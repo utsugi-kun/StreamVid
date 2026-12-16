@@ -30,7 +30,7 @@ class Video extends Model {
  // (kartu memakai placeholder gradien + judul).
  public function getThumbnailUrlAttribute(){
    if(($this->thumbnail_mode??null)==='gradient') return null;
-   if($this->thumbnail_path) return str_starts_with($this->thumbnail_path,'http')?$this->thumbnail_path:asset('storage/'.$this->thumbnail_path);
+   if($this->thumbnail_path) return \App\Support\ImageStore::url($this->thumbnail_path);
    if(!empty($this->auto_thumbnail_url)) return $this->auto_thumbnail_url;
    if(!empty($this->bunny_video_id)) return \App\Support\Bunny::thumbnailUrl($this->bunny_video_id);
    return null;

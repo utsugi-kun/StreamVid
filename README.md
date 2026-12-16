@@ -12,6 +12,7 @@ StreamVid adalah situs streaming video self-host berbasis Laravel + MySQL/MariaD
 - Approval admin, edit video tayang jadi usulan, notifikasi lonceng.
 - Homepage panel All filters, sidebar, pagination, player bawaan custom, subscribe artist, profil + banner, direktori All Artists/Categories/Tags.
 - Settings Bunny Stream di admin: API key terenkripsi + termasking + Test Connection. Tanpa Bunny, upload lokal tetap jalan.
+- Bunny Storage opsional untuk gambar (foto profil, banner, favicon, thumbnail, foto artis/kategori): atur Storage Zone + Pull Zone di Admin → Bunny API, ada Test Connection dan migrasi gambar lokal lama. Belum diatur/gagal = gambar tetap tersimpan lokal.
 
 ### Instalasi
 Kebutuhan: PHP 8.2+, Composer, MySQL 8 / MariaDB, ekstensi pdo_mysql, mbstring, openssl, fileinfo, gd, curl. FFmpeg opsional untuk thumbnail frame otomatis.
@@ -61,6 +62,7 @@ StreamVid is a self-hosted video streaming site built with Laravel + MySQL/Maria
 - Admin approval, live-video edits as proposals, bell notifications.
 - Homepage All filters panel, hideable sidebar, pagination, custom built-in player, artist subscriptions, profile + banner, All Artists/Categories/Tags directories.
 - Bunny Stream settings in admin: encrypted, masked API key + Test Connection. Without Bunny, local uploads still work.
+- Optional Bunny Storage for images (profile pictures, banners, favicon, thumbnails, artist/category photos): configure a Storage Zone + Pull Zone in Admin → Bunny API, with a connection test and migration of existing local images. Unconfigured or failed uploads keep saving locally.
 
 ### Installation
 Requirements: PHP 8.2+, Composer, MySQL 8 / MariaDB, pdo_mysql, mbstring, openssl, fileinfo, gd, curl extensions. FFmpeg is optional for automatic frame thumbnails.

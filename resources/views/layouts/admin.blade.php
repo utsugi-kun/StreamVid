@@ -8,6 +8,7 @@
 <title>@yield('admin-title','Admin Dashboard') · {{ $siteName ?? 'StreamVid' }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ @filemtime(public_path('css/admin.css')) ?: 1 }}">
+<link rel="stylesheet" href="{{ asset('css/image-crop.css') }}?v={{ @filemtime(public_path('css/image-crop.css')) ?: 1 }}">
 </head><body class="adm-body">
 @php
   // Menu sidebar per grup sesuai role: admin semua, moderator ban +
@@ -104,7 +105,8 @@
         @hasSection('admin-subtitle')<p class="adm-pagehead-sub">@yield('admin-subtitle')</p>@endif
       </div>
       @if(session('status'))<div class="adm-alert">{{ session('status') }}</div>@endif
-      @if(session('error'))<div class="adm-alert err">{{ session('error') }}</div>@endif
+      @if(session('bunny_storage_fallback'))<div class="adm-alert err">{{ session('bunny_storage_fallback') }}</div>@endif
+    @if(session('error'))<div class="adm-alert err">{{ session('error') }}</div>@endif
       @if($errors->any())<div class="adm-alert err">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
       @yield('content')
     </main>
@@ -121,5 +123,6 @@
   document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
 })();
 </script>
+<script src="{{ asset('js/image-crop.js') }}?v={{ @filemtime(public_path('js/image-crop.js')) ?: 1 }}"></script>
 @yield('scripts')
 </body></html>

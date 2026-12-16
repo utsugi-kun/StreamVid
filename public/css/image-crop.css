@@ -1,0 +1,47 @@
+/* Modal crop + compress gambar (profil, banner, thumbnail, artis,
+   kategori). Mandiri agar bisa dipakai layout utama dan admin. */
+body.crop-open{overflow:hidden}
+.crop-modal{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.72);
+  display:flex;align-items:flex-end;justify-content:center;padding:0}
+.crop-modal[hidden]{display:none}
+.crop-box{background:#1e232b;color:#eef1f4;border:1px solid #2a3038;
+  border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:94dvh;
+  overflow:auto;padding:18px;box-shadow:0 24px 48px rgba(0,0,0,.55);
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+@media(min-width:640px){
+  .crop-modal{align-items:center;padding:20px}
+  .crop-box{border-radius:18px}
+}
+.crop-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.crop-head h2{margin:0;font-size:19px;line-height:26px}
+.crop-x{width:40px;height:40px;border-radius:50%;border:0;background:#262d37;
+  color:#eef1f4;font-size:22px;line-height:1;cursor:pointer;flex:0 0 auto}
+.crop-hint{margin:6px 0 14px;color:#9aa5b1;font-size:13px;line-height:19px}
+.crop-stage{position:relative;margin:0 auto;overflow:hidden;border-radius:12px;
+  background:#0b0d10;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.crop-stage:active{cursor:grabbing}
+.crop-stage img{position:absolute;max-width:none;pointer-events:none}
+.crop-frame{position:absolute;inset:0;pointer-events:none;
+  border:2px solid rgba(255,255,255,.92);border-radius:12px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+.crop-frame.shape-circle{border-radius:50%;
+  box-shadow:0 0 0 999px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.35)}
+.crop-controls{display:flex;align-items:center;gap:10px;margin:16px auto 0;max-width:560px}
+.crop-controls input[type=range]{flex:1;accent-color:#e5484d;min-width:0}
+.crop-reset{background:#262d37;color:#eef1f4;border:0;border-radius:999px;
+  padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.crop-result{display:flex;align-items:center;gap:14px;margin:16px auto 0;max-width:560px;
+  background:#262d37;border-radius:12px;padding:12px 14px}
+.crop-result b{font-size:14px}
+.crop-result p{margin:3px 0 0;color:#9aa5b1;font-size:13px;line-height:19px}
+.crop-preview{width:96px;height:auto;max-height:96px;object-fit:cover;
+  border-radius:8px;background:#14171c;flex:0 0 auto}
+.crop-preview.shape-circle{width:72px;height:72px;border-radius:50%}
+.crop-preview.shape-square{width:72px;height:72px}
+.crop-actions{display:flex;gap:10px;margin-top:18px}
+.crop-btn{flex:1;border:0;border-radius:12px;padding:13px 18px;font:inherit;
+  font-weight:800;cursor:pointer;background:#262d37;color:#eef1f4}
+.crop-btn.primary{background:#e5484d;color:#fff}
+.crop-btn.primary:hover{background:#f2555a}
+.crop-btn:disabled{opacity:.55;cursor:not-allowed}
+.crop-size-note{margin:8px 0 0;color:#3fb96b;font-size:13px;line-height:19px;font-weight:600}

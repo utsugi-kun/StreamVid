@@ -7,6 +7,7 @@ use App\Models\Video;
 use App\Models\VideoVote;
 use App\Support\Bunny;
 use App\Support\Notify;
+use App\Support\SafeRemoteUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -218,47 +219,94 @@ class VideoController extends Controller {
     // diteruskan apa adanya. Sumber gagal = kembali dengan pesan
     // jujur, bukan redirect ke sumbernya.
     private function streamRemote(Request $r, string $url, string $filename, bool $attachment = true, ?string $contentType = null) {
-        $headers = ['Accept-Encoding'=>'identity'];
-        // CDN Bunny dengan referrer-whitelist menolak request server
-        // tanpa Referer domain situs (403); URL eksternal biasa tidak
-        // diberi header ini.
-        if (Bunny::isCdnUrl($url)) $headers = array_merge(Bunny::cdnHeaders(),$headers);
-        if ($r->header('Range')) $headers['Range'] = $r->header('Range');
-        try {
-            $upstream = \Illuminate\Support\Facades\Http::withHeaders($headers)
-                ->withOptions(['stream'=>true,'allow_redirects'=>true])
-                ->timeout(30)->connectTimeout(10)->get($url);
-        } catch (\Throwable $e) {
-            return back()->with('error','Download failed: the file could not be reached. Please try again.');
+        // Anti-SSRF: URL eksternal (bukan CDN Bunny tepercaya) dan
+        // SETIAP redirect divalidasi ulang; redirect tidak diikuti
+        // otomatis oleh HTTP client. Maks 3 redirect, timeout ketat,
+        // ukuran maks 2 GB, content-type dipaksa video agar file HTML
+        // dari sumber tidak pernah disajikan sebagai halaman.
+        $isBunny = Bunny::isCdnUrl($url);
+        $current = $url; $upstream = null; $status = 0;
+        for ($hop = 0; $hop <= 3; $hop++) {
+            if (!$isBunny && SafeRemoteUrl::error($current,false)) {
+                return back()->with('error','Download failed: the video URL is not allowed.');
+            }
+            $headers = ['Accept-Encoding'=>'identity'];
+            if (Bunny::isCdnUrl($current)) $headers = array_merge(Bunny::cdnHeaders(),$headers);
+            if ($r->header('Range')) $headers['Range'] = $r->header('Range');
+            try {
+                $upstream = \Illuminate\Support\Facades\Http::withHeaders($headers)
+                    ->withOptions(['stream'=>true,'allow_redirects'=>false])
+                    ->timeout(30)->connectTimeout(10)->get($current);
+            } catch (\Throwable $e) {
+                return back()->with('error','Download failed: the file could not be reached. Please try again.');
+            }
+            $status = $upstream->status();
+            if (in_array($status,[301,302,303,307,308],true)) {
+                $location = $upstream->header('Location');
+                if (!$location || $hop === 3) return back()->with('error','Download failed: too many redirects.');
+                $current = self::resolveRedirect($current,$location);
+                if (!$current) return back()->with('error','Download failed: invalid redirect.');
+                $isBunny = Bunny::isCdnUrl($current);
+                continue;
+            }
+            break;
         }
-        $status = $upstream->status();
         if (!in_array($status,[200,206],true)) {
             return back()->with('error',$status === 404
                 ? 'That quality is no longer available for download.'
                 : 'Download failed (source returned HTTP '.$status.'). Please try again.');
         }
+        $maxBytes = UploadController::maxUploadMb() * 1024 * 1024;
+        $length = $upstream->header('Content-Length');
+        if (is_numeric($length) && (int)$length > $maxBytes && !$r->header('Range')) {
+            return back()->with('error','Download failed: the file is larger than the site limit.');
+        }
+        if (!$isBunny) {
+            $type = strtolower(trim(explode(';',(string)$upstream->header('Content-Type'))[0]));
+            $allowed = ['video/mp4','video/webm','video/quicktime','video/x-m4v','video/ogg',
+                'application/octet-stream','application/vnd.apple.mpegurl','application/x-mpegurl','video/mp2t',''];
+            if (!in_array($type,$allowed,true)) {
+                return back()->with('error','Download failed: the source is not a video file.');
+            }
+        }
         $body = $upstream->toPsrResponse()->getBody();
+        $safeName = preg_replace('/[^A-Za-z0-9._-]+/','-',basename($filename)) ?: 'video.mp4';
         $out = [
-            'Content-Type'=>$contentType ?: ($upstream->header('Content-Type') ?: 'video/mp4'),
+            'Content-Type'=>$contentType ?: 'video/mp4',
             'Content-Disposition'=>($attachment ? 'attachment' : 'inline')
-                .'; filename="'.$filename.'"; filename*=UTF-8\'\''.rawurlencode($filename),
+                .'; filename="'.$safeName.'"; filename*=UTF-8\'\''.rawurlencode($safeName),
             'Accept-Ranges'=>$upstream->header('Accept-Ranges') ?: 'bytes',
             'Cache-Control'=>'private, no-store',
+            'X-Content-Type-Options'=>'nosniff',
             'X-Accel-Buffering'=>'no',
         ];
-        if (is_numeric($upstream->header('Content-Length'))) $out['Content-Length'] = $upstream->header('Content-Length');
+        if (is_numeric($length)) $out['Content-Length'] = $length;
         if ($upstream->header('Content-Range')) $out['Content-Range'] = $upstream->header('Content-Range');
-        return response()->stream(function () use ($body) {
+        return response()->stream(function () use ($body,$maxBytes) {
             @set_time_limit(0);
+            $sent = 0;
             while (!$body->eof()) {
                 if (connection_aborted()) break;
                 $chunk = $body->read(65536);
                 if ($chunk === '') break;
+                $sent += strlen($chunk);
+                if ($sent > $maxBytes) break;
                 echo $chunk;
                 flush();
             }
             $body->close();
         },$status,$out);
+    }
+    // Selesaikan URL redirect relatif terhadap URL saat ini.
+    private static function resolveRedirect(string $base, string $location): ?string {
+        $location = trim($location);
+        if (preg_match('#^https?://#i',$location)) return $location;
+        $parts = parse_url($base);
+        if (!$parts || empty($parts['host'])) return null;
+        if (str_starts_with($location,'//')) return $parts['scheme'].':'.$location;
+        if (str_starts_with($location,'/')) return $parts['scheme'].'://'.$parts['host'].$location;
+        $dir = preg_replace('#/[^/]*$#','/',$parts['path'] ?? '/');
+        return $parts['scheme'].'://'.$parts['host'].$dir.$location;
     }
     // Ringkasan vote + rating untuk respons AJAX (seamless tanpa reload).
     private function summary(Video $video, $user) {

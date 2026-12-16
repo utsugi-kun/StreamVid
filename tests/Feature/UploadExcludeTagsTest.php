@@ -109,8 +109,10 @@ class UploadExcludeTagsTest extends TestCase {
             ->assertDontSee('/watch/scary-movie')->assertSee('Fun Movie')->assertSee('My Scary');
         $this->actingAs($viewer)->get('/?q=movie&submitted=1')->assertOk()
             ->assertDontSee('/watch/scary-movie')->assertSee('Fun Movie');
-        $this->actingAs($viewer)->getJson('/api/suggestions?q=scary')->assertOk()
-            ->assertJsonPath('videos',[]);
+        // Sugesti: video orang lain yang ter-exclude hilang, video
+        // sendiri tetap muncul (pengecualian video sendiri).
+        $suggestions = $this->actingAs($viewer)->getJson('/api/suggestions?q=scary')->assertOk();
+        $this->assertSame(['my-scary'],array_column($suggestions->json('videos'),'slug'));
         // Related di watch fun-movie tidak menampilkan scary.
         $this->actingAs($viewer)->get('/watch/fun-movie')->assertOk()
             ->assertDontSee('/watch/scary-movie');
@@ -120,7 +122,7 @@ class UploadExcludeTagsTest extends TestCase {
         $this->actingAs($owner)->get('/')->assertOk()->assertSee('Scary Movie');
         // Privat: tidak tampil di profil publik maupun profil sendiri.
         $this->get('/u/'.$viewer->username)->assertOk()
-            ->assertDontSee('Exclude tags')->assertDontSee('Favorite Tags')->assertDontSee('#horror');
+            ->assertDontSee('Favorite Tags')->assertDontSee('#horror'); // teks generik Privacy di layout bukan tag user
         $this->actingAs($viewer)->get('/profile')->assertOk()->assertDontSee('#horror');
         $this->actingAs($viewer)->get('/profile/edit')->assertOk()
             ->assertSee('Exclude tags')->assertSee('private')

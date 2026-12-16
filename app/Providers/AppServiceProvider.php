@@ -42,7 +42,7 @@ class AppServiceProvider extends ServiceProvider {
                     $data['siteName'] = Setting::getValue('site_name','StreamVid');
                     $data['siteTagline'] = Setting::getValue('site_tagline');
                     $favicon = Setting::getValue('site_favicon');
-                    $data['siteFaviconUrl'] = $favicon ? asset('storage/'.$favicon) : null;
+                    $data['siteFaviconUrl'] = \App\Support\ImageStore::url($favicon);
                     $data['sidebarTags'] = Tag::withCount(['videos'=>fn($v)=>$v->published()])->orderByDesc('videos_count')->limit(20)->get();
                     // Top Searches: hanya pencarian yang disubmit (lihat HomeController).
                     if (Schema::hasTable('search_logs')) {

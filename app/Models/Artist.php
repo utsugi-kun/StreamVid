@@ -9,7 +9,7 @@ class Artist extends Model {
  // Pengguna yang subscribe artist ini.
  public function subscribers(){return $this->belongsToMany(User::class,'artist_subscriptions')->withTimestamps();}
  // URL foto profil atau null.
- public function getPhotoUrlAttribute(){return $this->photo_path?asset('storage/'.$this->photo_path):null;}
+ public function getPhotoUrlAttribute(){return \App\Support\ImageStore::url($this->photo_path);}
  // Huruf pertama nama artist untuk auto thumbnail.
  public function initial(){ $n=trim((string)$this->name); return $n!==''?mb_strtoupper(mb_substr($n,0,1)):'?'; }
  // Warna auto thumbnail: acak tampak, tapi stabil per artist (hash id/nama).

@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="{{ asset('css/pages-a.css') }}?v={{ @filemtime(public_path('css/pages-a.css')) ?: 1 }}">
 <link rel="stylesheet" href="{{ asset('css/pages-b.css') }}?v={{ @filemtime(public_path('css/pages-b.css')) ?: 1 }}">
 <link rel="stylesheet" href="{{ asset('css/pages-c.css') }}?v={{ @filemtime(public_path('css/pages-c.css')) ?: 1 }}">
+<link rel="stylesheet" href="{{ asset('css/image-crop.css') }}?v={{ @filemtime(public_path('css/image-crop.css')) ?: 1 }}">
 </head><body>
 <header class="top"><div class="header-inner">
   <button class="circle-btn" id="sidebarToggle" title="Toggle sidebar" aria-label="Toggle sidebar">@include('partials.icon',['name'=>'menu','size'=>19])</button>
@@ -112,6 +113,7 @@
   </aside>
   <main>
     @if(session('status'))<div class="alert">{{ session('status') }}</div>@endif
+    @if(session('bunny_storage_fallback'))<div class="alert err">{{ session('bunny_storage_fallback') }}</div>@endif
     @if(session('error'))<div class="alert err">{{ session('error') }}</div>@endif
     @if($errors->any())<div class="alert err">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
     @yield('content')
@@ -138,5 +140,6 @@
 </div></div>
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 @yield('scripts')
+<script src="{{ asset('js/image-crop.js') }}?v={{ @filemtime(public_path('js/image-crop.js')) ?: 1 }}"></script>
 <script src="{{ asset('js/app.js') }}?v={{ @filemtime(public_path('js/app.js')) ?: 1 }}"></script>
 </body></html>

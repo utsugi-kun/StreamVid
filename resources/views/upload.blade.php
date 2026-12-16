@@ -88,7 +88,7 @@
           <div class="thumb-pills"><button type="button" class="thumb-pill{{ $thumbMode==='auto' ? ' on' : '' }}" data-thumb-mode="auto" aria-pressed="{{ $thumbMode==='auto' ? 'true' : 'false' }}">@include('partials.icon',['name'=>'image','size'=>14]) Automatic</button><button type="button" class="thumb-pill{{ $thumbMode==='upload' ? ' on' : '' }}" data-thumb-mode="upload" aria-pressed="{{ $thumbMode==='upload' ? 'true' : 'false' }}">@include('partials.icon',['name'=>'upload','size'=>14]) Upload image</button><button type="button" class="thumb-pill{{ $thumbMode==='gradient' ? ' on' : '' }}" data-thumb-mode="gradient" aria-pressed="{{ $thumbMode==='gradient' ? 'true' : 'false' }}">@include('partials.icon',['name'=>'palette','size'=>14]) Gradient</button></div>
           <input type="hidden" name="thumbnail_mode" id="thumbnailMode" value="{{ $thumbMode }}">
           <input type="hidden" name="auto_thumbnail_data" id="autoThumbnailData" value="{{ old('auto_thumbnail_data') }}">
-          <input type="file" name="thumbnail" id="thumbnailFile" accept="image/*" hidden>
+          <input type="file" name="thumbnail" id="thumbnailFile" accept="image/jpeg,image/png,image/webp,image/gif" data-image-crop="thumbnail" hidden>
           <div class="b-thumb-preview">
             <img id="thumbPreview" src="{{ $thumbSrc }}" alt="Thumbnail preview" @if(!$thumbSrc || $thumbMode==='gradient')style="display:none"@endif>
             <div id="thumbGradient" class="b-thumb-gradient" @if($thumbSrc && $thumbMode!=='gradient')style="display:none"@endif>@include('partials.icon',['name'=>'image','size'=>28])</div>

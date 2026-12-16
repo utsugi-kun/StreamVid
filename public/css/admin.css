@@ -269,6 +269,21 @@ a.adm-stat-card:hover{border-color:#313a46}
 .adm-settings .adm-note{font-size:14px;color:var(--adm-muted)}
 .adm-note{font-size:14px;color:var(--adm-muted);line-height:1.55}
 
+/* Panduan panjang (Bunny API): tersembunyi default, dibuka lewat summary
+   "Show setup guide" agar halaman admin tidak penuh teks. */
+.adm-guide{margin:0 0 14px;border:1px solid var(--adm-border-soft);border-radius:12px;background:#171c23}
+.adm-guide>summary{list-style:none;cursor:pointer;padding:10px 14px;font-size:13px;font-weight:700;
+  color:var(--adm-muted);display:flex;align-items:center;gap:8px;user-select:none}
+.adm-guide>summary::-webkit-details-marker{display:none}
+.adm-guide>summary::after{content:"";margin-left:auto;width:8px;height:8px;flex:0 0 auto;
+  border-right:2px solid var(--adm-muted);border-bottom:2px solid var(--adm-muted);
+  transform:rotate(45deg);transition:transform .15s ease}
+.adm-guide[open]>summary{color:var(--adm-text)}
+.adm-guide[open]>summary::after{transform:rotate(225deg)}
+.adm-guide>summary:hover{color:var(--adm-text)}
+.adm-guide-body{padding:2px 14px 12px;border-top:1px solid var(--adm-border-soft)}
+.adm-guide-body p:last-child{margin-bottom:0}
+
 /* Tabel admin (bila halaman memakai tabel) */
 .adm-table-wrap{overflow-x:auto;background:var(--adm-panel);border:1px solid var(--adm-border-soft);
   border-radius:16px;margin:0 0 12px}
