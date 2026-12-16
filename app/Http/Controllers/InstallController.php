@@ -81,12 +81,13 @@ class InstallController extends Controller {
             'database.connections.mysql.username'=>$data['db_username'],'database.connections.mysql.password'=>$data['db_password']??'']);
         DB::purge('mysql');
         Artisan::call('migrate',['--force'=>true]);
-        // Seed kategori/artist/tag awal (+ dummy bila dipilih).
-        (new \Database\Seeders\DatabaseSeeder())->run(seedDummy: $r->boolean('seed_dummy'));
-        // Buat akun admin pertama.
-        \App\Models\User::updateOrCreate(['email'=>$data['admin_email']],[
+        // Buat akun admin pertama dulu, supaya video dummy jadi miliknya
+        // (seeder tidak membuat akun admin berpassword tetap).
+        $admin = \App\Models\User::updateOrCreate(['email'=>$data['admin_email']],[
             'name'=>$data['admin_name'],'username'=>$data['admin_username'],
             'password'=>Hash::make($data['admin_password']),'role'=>'admin','terms_accepted_at'=>now()]);
+        // Seed kategori/artist/tag awal (+ dummy bila dipilih).
+        (new \Database\Seeders\DatabaseSeeder())->run(seedDummy: $r->boolean('seed_dummy'), owner: $admin);
         \App\Models\Setting::setValue('site_name',$data['site_name']);
         if (!empty($data['bunny_api_key'])) \App\Models\Setting::setValue('bunny_api_key',$data['bunny_api_key'],true);
         if (!empty($data['bunny_library_id'])) \App\Models\Setting::setValue('bunny_library_id',$data['bunny_library_id']);

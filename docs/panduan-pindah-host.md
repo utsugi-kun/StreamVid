@@ -1,8 +1,6 @@
 # Panduan Pindah Host / Domain StreamVid Laravel
 
-Dicatat 2026-12-16. Situs di ByetHost (`streamvid.byethost7.com`) adalah web sementara untuk tes fitur. Nanti pindah ke host yang lebih besar memakai source Laravel terbaru yang disimpan Bowo di `~/workspace/streamvid-selfhost/`.
-
-Stamp source terakhir yang terkonfirmasi berfungsi live oleh Aditya: `2026-12-16-1743` (download Bunny sudah jalan setelah perbaikan Referer CDN).
+Panduan umum memindahkan instalasi StreamVid Laravel ke host/domain lain tanpa instal ulang.
 
 ## Yang harus dibawa dari host lama
 
@@ -28,10 +26,7 @@ Video Bunny tidak ikut pindah — tetap di Bunny, API key dan Library ID tetap s
 - Cek thumbnail, avatar, dan logo tampil (tanda `public/storage` terbawa).
 - Kirim test email dari Admin > Email Settings.
 
-## Paket yang disimpan Bowo
+## Paket
 
-- Source: `~/workspace/streamvid-selfhost/` (selalu diperbarui tiap ada perubahan fitur, blueprint ikut diperbarui).
-- Paket update kumulatif terakhir: `update-2026-12-16-1743.zip` (timpa isi `htdocs`, tanpa `.env`/`installed.lock`).
-- Paket instal bersih: `streamvid-laravel-v1.0.0.zip` (dengan vendor + root `index.php`/`.htaccess`, tanpa `.env` lokal, tanpa `installed.lock`).
-
-Waktu mau pindah, minta saja paket terbarunya ke Bowo — akan dikasih yang paling baru, bukan yang tercatat di sini.
+- Paket update kumulatif `update-YYYY-MM-DD-HHMM.zip`: timpa isi `htdocs`, tanpa `.env`/`installed.lock`.
+- Paket instal bersih `streamvid-laravel-vX.Y.Z.zip` dari halaman Releases: berisi vendor + root `index.php`/`.htaccess`, tanpa `.env`, tanpa `installed.lock`.

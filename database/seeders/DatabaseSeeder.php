@@ -13,7 +13,10 @@ use Illuminate\Support\Str;
 // Seed awal: kategori, artist, tag, dan video dummy aman.
 class DatabaseSeeder extends Seeder {
     // Jalankan seed; dummy hanya bila diminta installer / pengujian lokal.
-    public function run(bool $seedDummy = true): void {
+    // Video dummy milik admin installer ($owner); tanpa owner (seed CLI)
+    // dibuat uploader contoh berpassword acak yang tidak bisa login.
+    // JANGAN buat akun admin berpassword tetap: repo ini publik.
+    public function run(bool $seedDummy = true, ?User $owner = null): void {
         foreach (['Nature','Education','Music','Travel','Technology','Sports','Cooking'] as $name) {
             Category::firstOrCreate(['name'=>$name],['slug'=>Str::slug($name)]);
         }
@@ -24,8 +27,8 @@ class DatabaseSeeder extends Seeder {
             Tag::firstOrCreate(['name'=>$name],['slug'=>Str::slug($name)]);
         }
         if (!$seedDummy) return;
-        $admin = User::firstOrCreate(['email'=>'admin@streamvid.test'],[
-            'name'=>'StreamVid Admin','username'=>'admin','password'=>Hash::make('Admin123!'),'role'=>'admin','terms_accepted_at'=>now()]);
+        $admin = $owner ?? User::firstOrCreate(['email'=>'sample@streamvid.test'],[
+            'name'=>'StreamVid Sample','username'=>'sample','password'=>Hash::make(Str::random(40)),'role'=>'user','terms_accepted_at'=>now()]);
         if (Video::count() > 0) return;
         $samples = [
             ['Exploring a Pine Forest in the Morning','Nature','Nature Team',['forest','mountain'],'0x2e7d32'],

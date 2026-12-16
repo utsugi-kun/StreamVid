@@ -44,7 +44,7 @@ touch storage/installed.lock
 php artisan storage:link
 php artisan serve
 ```
-Akun dummy seed lokal: `admin@streamvid.test` / `Admin123!` (ganti/hapus di produksi).
+Tidak ada akun admin bawaan berpassword tetap. Video dummy dari installer jadi milik akun admin yang kamu buat di wizard; seed CLI membuat uploader contoh berpassword acak yang tidak bisa login, jadi daftar akun sendiri lalu naikkan role-nya jadi admin bila perlu.
 Tes: `php artisan test`
 
 ---
@@ -93,5 +93,5 @@ touch storage/installed.lock
 php artisan storage:link
 php artisan serve
 ```
-Seeded local dummy account: `admin@streamvid.test` / `Admin123!` (change/remove in production).
+There is no built-in admin account with a fixed password. Dummy videos from the installer belong to the admin account you create in the wizard; CLI seeding creates a sample uploader with a random password that cannot log in, so register your own account and promote its role to admin if needed.
 Tests: `php artisan test`
