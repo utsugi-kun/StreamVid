@@ -1,0 +1,17 @@
+# StreamVid root .htaccess untuk shared hosting Apache (mis. ByetHost htdocs).
+# Ekstrak isi zip ke htdocs/public_html. File statis diambil dari public/,
+# request lain masuk ke index.php root yang meneruskan ke Laravel.
+DirectoryIndex index.php
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # File/folder yang benar-benar ada di public/ (css, js, storage, favicon)
+    RewriteCond %{DOCUMENT_ROOT}/public/$1 -f [OR]
+    RewriteCond %{DOCUMENT_ROOT}/public/$1 -d
+    RewriteRule ^(.+)$ public/$1 [L]
+
+    # Sisanya ke front controller
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+</IfModule>

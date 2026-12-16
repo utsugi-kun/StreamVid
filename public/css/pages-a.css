@@ -1,0 +1,126 @@
+/* StreamVid Bagian A: header/sidebar/footer/TOS, homepage, profil, edit profil,
+   my videos, favourites, notifikasi. Dimuat setelah app.css (sebelum pages-b/c). */
+
+/* Header: bell panel + dropdown avatar */
+.header-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.notif-wrap{position:relative;flex:0 0 auto}
+.notif-panel{position:absolute;right:0;top:48px;width:320px;max-width:calc(100vw - 24px);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 48px rgba(0,0,0,.55);display:none;z-index:95;overflow:hidden}
+.notif-panel.open{display:block;animation:pop-in .16s ease both}
+.notif-panel-head{font-size:16px;line-height:24px;font-weight:800;padding:14px 16px 10px;border-bottom:1px solid var(--border)}
+.notif-panel-list{max-height:384px;overflow-y:auto}
+.notif-panel-item{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--border)}
+.notif-panel-item:last-child{border-bottom:0}
+.notif-panel-item:hover{background:var(--surface-2)}
+.notif-panel-item .nicon{width:32px;height:32px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:var(--dim)}
+.notif-panel-item.unread .nicon{background:rgba(229,72,77,.16);color:var(--accent)}
+.notif-panel-text{min-width:0;display:flex;flex-direction:column;gap:2px}
+.notif-panel-text b{font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.notif-panel-body{font-size:12px;line-height:16px;color:var(--dim);overflow-wrap:anywhere}
+.notif-panel-empty{margin:0;padding:20px 16px;color:var(--dim);font-size:14px;line-height:20px;text-align:center}
+.notif-panel-all{display:block;text-align:center;padding:12px 16px;font-size:14px;font-weight:700;color:var(--accent-hover);border-top:1px solid var(--border)}
+.notif-panel-all:hover{background:var(--surface-2)}
+.avatar-menu .who b{display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+.avatar-menu .who span{display:block}
+.avatar-menu .who-email{color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+.avatar-menu a .status-badge{margin-left:auto}
+
+/* Sidebar: X hanya drawer mobile, kosong Top Searches */
+.side-empty{color:var(--dim);font-size:14px;line-height:20px;margin:0;padding:2px 8px}
+@media(min-width:1024px){.side-head .side-close{display:none}}
+
+/* Footer + TOS */
+footer a{text-decoration:underline}
+.tos-modal .box{max-width:672px}
+.tos-head{align-items:flex-start}
+.tos-eyebrow{display:block;font-size:12px;line-height:16px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.tos-head h2{font-size:24px;line-height:32px;margin:2px 0 0}
+.tos-updated{margin:2px 0 0;color:var(--dim);font-size:12px;line-height:16px}
+.tos-close{width:40px;height:40px;flex:0 0 auto}
+.tos-body h3{font-size:16px;line-height:24px;margin:18px 0 6px}
+.tos-body p{font-size:14px;line-height:22px;margin:0 0 8px}
+
+/* Profil: menu tanpa truncate, publik max-w-5xl */
+.menu-user-text b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.menu nav a,.menu nav button{white-space:normal;overflow:visible;font-size:14px;line-height:20px;font-weight:700}
+.menu nav a span,.menu nav button span{overflow-wrap:anywhere}
+.public-profile{max-width:1024px;margin:0 auto;min-width:0}
+.profile-about h3{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:0}
+.profile-about .about-edit{font-size:14px;font-weight:700;color:var(--accent-hover)}
+.profile-about p{overflow-wrap:anywhere;white-space:pre-line}
+.profile-fav-tags{margin:10px 0}
+.finish-panel h3{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:0}
+.finish-count{font-weight:600}
+.profile-videos-title{font-size:20px;line-height:28px}
+
+/* Edit Profile */
+.edit-wrap{max-width:672px;margin:0 auto}
+.edit-subtitle{color:var(--dim);font-size:14px;line-height:20px;margin:0 0 16px}
+.edit-panel{padding:24px;margin:0}
+.edit-panel label{display:block;margin-top:18px}
+.edit-panel label:first-child{margin-top:0}
+.edit-banner-preview{height:144px;border-radius:12px;background:linear-gradient(120deg,#232a33,#5b2333 48%,#e5484d);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.8);margin-top:8px;overflow:hidden}
+@media(min-width:640px){.edit-banner-preview{height:176px}}
+.edit-hint{margin:8px 0 0}
+.edit-file-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.edit-file-actions .btn{cursor:pointer}
+.sr-only-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;margin:0;padding:0;border:0}
+.edit-avatar-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:8px}
+.edit-avatar{width:80px;height:80px;border-radius:50%;object-fit:cover;background:var(--violet);flex:0 0 auto}
+.edit-avatar.fallback{display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff}
+.edit-avatar-row .edit-file-actions{margin-top:0}
+.edit-counter{text-align:right;margin:-6px 0 0}
+.edit-tag-count{float:right;font-weight:700}
+.edit-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+
+/* My Videos */
+.my-intro{color:var(--dim);font-size:14px;line-height:20px;max-width:720px;margin:0 0 14px}
+.my-upload-row{margin:0 0 16px}
+.my-row{flex-wrap:wrap}
+.my-thumb-placeholder{width:80px;height:48px;border-radius:8px;flex:0 0 auto}
+.my-title{display:block;font-size:14px;line-height:20px}
+.my-title b{display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.my-meta{display:block;margin-top:2px}
+.my-reason{display:block;margin-top:2px;color:#ff9d9f}
+.my-row .status-badge{font-size:11px;flex:0 0 auto}
+.my-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.my-actions form{margin:0}
+.my-delete-confirm{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;font-weight:600}
+.my-delete-confirm[hidden]{display:none}
+.my-delete-yes{background:var(--accent);color:#fff}
+.my-delete-yes:hover{background:var(--accent-hover)}
+
+/* Favourites + GuestGate */
+.favourites-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.favourites-heart{color:var(--pink);display:inline-flex}
+.guest-gate{text-align:center;padding:40px 20px}
+.guest-gate-icon{width:64px;height:64px;border-radius:50%;background:rgba(219,39,119,.16);color:var(--pink);display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.guest-gate h2{margin:0 0 8px;font-size:20px;line-height:28px}
+.guest-gate p{color:var(--dim);font-size:14px;line-height:20px;max-width:448px;margin:0 auto 20px}
+.guest-gate-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+
+/* Halaman notifikasi fallback */
+.notif-page{max-width:768px;margin:0 auto}
+.notif-page-panel{padding:8px 16px}
+.notif-page-text{min-width:0;overflow-wrap:anywhere}
+.notif-page-body{display:block;color:var(--dim);font-size:14px;line-height:20px;margin-top:2px}
+.notif-page-empty{color:var(--dim);font-size:14px;padding:12px 0;margin:0}
+
+/* Mobile header: search baris kedua, Upload/Favourite ikon saja, Tags sembunyi
+   agar baris pertama muat (hamburger+logo+ikon+bell/avatar / Sign In). */
+@media(max-width:639px){
+  .header-inner{gap:8px;padding:10px 12px}
+  .nav-tags{display:none}
+  .hide-sm-label{display:none}
+  .header-actions{order:0;flex-basis:auto;margin-left:auto}
+  .searchbox{order:10;flex-basis:100%}
+  .tos-modal{align-items:flex-end;padding:0}
+  .tos-modal .box{max-width:none;border-radius:16px 16px 0 0;max-height:92dvh}
+  .my-actions{margin-left:0;width:100%}
+  .edit-panel{padding:20px 16px}
+}
+@media(max-width:400px){
+  .header-inner{gap:6px;padding:10px}
+  .header-actions{flex-basis:auto}
+  .searchbox{flex-basis:100%}
+}
+.edit-file-actions label{margin-top:0}

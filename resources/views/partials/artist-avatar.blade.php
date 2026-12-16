@@ -1,0 +1,2 @@
+{{-- Auto thumbnail artist: foto asli bila ada, selain itu huruf pertama + warna stabil. --}}
+@if($artist->photo_url)<img class="{{ $class ?? '' }}" src="{{ $artist->photo_url }}" alt="{{ $alt ?? '' }}" @isset($style)style="{{ $style }}"@endisset>@else<span class="{{ $class ?? '' }} artist-auto" style="background:{{ $artist->avatarColor() }};{{ $style ?? '' }}" aria-hidden="true">{{ $artist->initial() }}</span>@endif

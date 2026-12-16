@@ -1,0 +1,31 @@
+# StreamVid self-host: aplikasi + MySQL + queue ringan.
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - mysql
+    command: php artisan serve --host=0.0.0.0 --port=8000
+  queue:
+    build: .
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - mysql
+    command: php artisan queue:work --tries=3
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_DATABASE: streamvid
+      MYSQL_USER: streamvid
+      MYSQL_PASSWORD: streamvid_local
+      MYSQL_ROOT_PASSWORD: root_local
+    ports:
+      - "3306:3306"
+    volumes:
+      - streamvid-mysql:/var/lib/mysql
+volumes:
+  streamvid-mysql:

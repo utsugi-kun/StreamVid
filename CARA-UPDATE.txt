@@ -1,0 +1,1 @@
+Upload isi zip ini ke htdocs, timpa file lama. Jangan hapus .env dan storage/installed.lock. Tidak perlu instal ulang.
